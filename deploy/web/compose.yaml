@@ -1,0 +1,19 @@
+services:
+  shellpilot:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${SHELLPILOT_WEB_BIND:-0.0.0.0}:${SHELLPILOT_WEB_PORT:-3000}:${SHELLPILOT_WEB_PORT:-3000}"
+    volumes:
+      - shellpilot-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.SHELLPILOT_WEB_PORT||3000)+'/api/auth/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  shellpilot-data:

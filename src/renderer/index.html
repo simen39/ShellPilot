@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ShellPilot</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.11">
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-brand"><img src="assets/shellpilot-logo.png" alt=""><span>ShellPilot</span></div>
+    <div class="top-actions">
+      <button class="btn primary" id="addServerBtn">管理连接</button>
+      <button class="btn ghost" id="appearanceBtn">⚙ 设置</button>
+    </div>
+  </header>
+  <div id="sessionTabsBar" class="session-tabs-bar hidden"><div id="sessionTabs" class="session-tabs" role="tablist" aria-label="SSH 会话"></div></div>
+  <div class="layout" id="appLayout">
+    <aside class="sidebar" id="sidebar">
+      <section class="system-panel">
+        <div class="system-panel-head"><b>系统信息</b></div>
+        <div class="system-uptime"><div><small>最近启动</small><b id="systemBootTime">—</b></div><div><small>运行时长</small><b id="systemUptime">—</b></div></div>
+        <div class="monitor-metrics">
+          <div class="metric-card"><div><span>CPU</span><b id="cpuUsage">—</b></div><div class="metric-track"><i id="cpuBar"></i></div></div>
+          <div class="metric-card"><div><span>内存</span><b id="memoryUsage">—</b></div><div class="metric-track"><i id="memoryBar"></i></div><small id="memoryDetail">等待连接</small></div>
+        </div>
+        <div class="network-rate"><label class="monitor-interface"><span>网卡</span><select id="monitorInterface" title="切换网卡" disabled><option value=""></option></select></label><div><span>↓ <b id="networkRx">—</b></span><span>↑ <b id="networkTx">—</b></span></div></div>
+      </section>
+      <nav class="primary-nav hidden">
+        <button class="nav" data-view="commands"><span>⌘</span>快捷命令 <i id="commandCount">0</i></button>
+        <button class="nav active" data-view="servers"><span>▣</span>SSH 连接 <i id="serverCount">0</i></button>
+        <button class="nav" data-view="history"><span>◷</span>执行历史</button>
+      </nav>
+      <details class="side-categories hidden"><summary>命令分类</summary><button id="refreshBtn" class="icon-btn" title="刷新命令">↻</button><div id="categoryNav" class="category-nav"></div></details>
+      <section class="transfer-panel" id="transferPanel">
+        <div class="transfer-head"><b>文件传输</b><div class="transfer-head-actions"><button type="button" class="icon-btn" id="uploadFiles" title="选择一个或多个本地文件并上传">选择文件</button></div></div>
+        <div class="transfer-pane local-pane" id="localPane">
+          <div class="file-pane-head"><b>本地</b><button type="button" class="icon-btn" id="localParent" title="上级目录">↑</button><input class="file-pane-path" id="localPath" type="text" aria-label="本地目录路径" title="输入完整目录路径，或输入末级名称前缀并按 Enter 搜索" autocomplete="off" spellcheck="false" placeholder="路径或文件名前缀…"><button type="button" class="icon-btn" id="refreshLocal" title="刷新">↻</button></div>
+          <div class="file-list" id="localFiles" data-drop-target="local"><div class="file-empty">载入本地目录…</div></div>
+        </div>
+        <div class="transfer-pane remote-pane" id="remotePane">
+          <div class="file-pane-head"><b>远程</b><button type="button" class="icon-btn" id="remoteParent" title="上级目录">↑</button><input class="file-pane-path" id="remotePath" type="text" aria-label="远程目录路径" title="输入完整目录路径，或输入末级名称前缀并按 Enter 搜索" autocomplete="off" spellcheck="false" placeholder="路径或文件名前缀…"><button type="button" class="icon-btn" id="refreshRemote" title="刷新">↻</button></div>
+          <div class="file-list drop-ready" id="remoteFiles" data-drop-target="remote"><div class="file-empty">连接 SSH 后浏览远程文件</div></div>
+        </div>
+      </section>
+    </aside>
+    <div id="sidebarResizeHandle" class="sidebar-resize-handle" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度"><button type="button" id="sidebarToggle" title="折叠侧栏">‹</button></div>
+    <main class="main">
+      <section id="commandsView" class="view hidden">
+        <div class="page-head"><div><div class="eyebrow">COMMAND CENTER</div><h1>快捷命令</h1><p>参数化命令模板，快速执行，编辑时不阻塞整个列表。</p></div><button class="btn primary" id="addCommandBtn">＋ 新增命令</button></div>
+        <div class="toolbar"><div class="search"><span>⌕</span><input id="searchInput" placeholder="搜索命令名称、内容或分类…"><kbd>⌘ K</kbd></div><select id="categoryFilter"><option value="全部">全部分类</option></select><label class="check-label"><input type="checkbox" id="favoriteOnly"> 仅收藏</label><div class="toolbar-spacer"></div><span class="muted" id="listMeta"></span></div>
+        <div id="commandList" class="command-list"></div><div class="list-footer"><span id="pageInfo">—</span><div><button class="btn small ghost" id="prevPage">上一页</button><button class="btn small ghost" id="nextPage">下一页</button></div></div>
+      </section>
+      <section id="serversView" class="view"><div class="page-head"><div><h1>SSH 连接管理</h1></div><div class="server-import-actions"><button class="btn ghost" id="importServersBtn">导入连接</button><button class="btn ghost" id="exportServersBtn" title="导出文件会包含 SSH 密码和密钥口令">导出连接</button><button class="btn primary" id="addServerBtn2">＋ 新建连接</button></div></div><div id="serverList" class="server-tree"></div></section>
+      <section id="historyView" class="view hidden"><div class="page-head"><div><div class="eyebrow">ACTIVITY</div><h1>执行历史</h1><p>最近执行的命令及返回状态。</p></div><button class="btn ghost" id="refreshHistory">刷新</button></div><div id="historyList" class="history-list"></div></section>
+      <section id="terminalView" class="view hidden terminal-view">
+        <div id="terminalOutput" class="terminal-output" aria-label="SSH 交互式终端"></div><div id="paletteResizeHandle" class="palette-resize-handle" role="separator" aria-orientation="horizontal" aria-label="拖动调整快捷命令面板高度"></div>
+        <section id="terminalCommandDock" class="terminal-command-dock"><button type="button" class="btn small ghost palette-collapse-toggle" id="paletteCollapse" aria-label="折叠快捷命令区域" title="折叠快捷命令区域" aria-expanded="true"><span class="palette-collapse-icon" aria-hidden="true"></span></button><div class="palette-head"><div class="palette-heading-actions"><b>快捷命令</b><button type="button" class="btn small ghost" id="exportBtn">导出命令</button><button type="button" class="btn small ghost" id="importBtn">导入命令</button><button type="button" class="btn small ghost" id="clearCommandsBtn">清空命令</button></div><div class="palette-tools"><select id="paletteGroupFilter" aria-label="筛选命令分组"><option value="全部">全部分组</option></select><input id="paletteSearch" placeholder="筛选命令…"><button class="btn small ghost" id="paletteAddGroup">＋ 分组</button><button class="btn small primary" id="paletteAddCommand">＋ 命令</button></div></div><div id="paletteCategories" class="palette-categories"></div><div id="paletteCommands" class="palette-commands"></div><div id="paletteSelected" class="palette-selected"><span class="palette-empty">选择一条命令，参数输入区会显示在这里。</span></div></section>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="modalRoot"></div><div id="toastRoot" class="toast-root"></div>
+<script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script><script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script><script src="app.js?v=0.1.11"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Dependencies and generated builds
+node_modules/
+release*/
+dist/
+out/
+*.blockmap
+builder-debug.yml
+
+# User data and credentials
+/data/
+**/shellpilot.db
+**/shellpilot.db-wal
+**/shellpilot.db-shm
+.env
+.env.*
+!deploy/web/.env.example
+/keys/
+**/*.pem
+**/*.key
+**/*.ppk
+**/id_rsa*
+**/id_ed25519*
+
+# User-specific exported data
+/shellpilot-commands.json
+/ShellPilot-SSH-connections.json
+
+# Local-only documents and Python cache
+/优化点.docx
+~$*
+__pycache__/
+*.py[cod]
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
